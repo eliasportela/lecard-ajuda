@@ -10,10 +10,7 @@
       </NuxtLink>
       <section class="nav-categories nav-categories--root">
         <div v-for="category in categories" :key="category.id" class="nav-category">
-          <NuxtLink v-if="category.articles.length === 1" class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" :to="`/${category.spaceSlug}/${category.articles[0]?.slug}`" aria-current-value="location" @click="$emit('close')">
-            <span class="nav-category__icon"><CategoryIcon :name="category.icon" /></span><span>{{ category.title }}</span><ChevronRight class="nav-chevron public-icon" />
-          </NuxtLink>
-          <button v-else class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" type="button" :aria-expanded="expandedCategory === category.id" :disabled="!category.articles.length" @click="toggleCategory(category.id)">
+          <button class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" type="button" :aria-expanded="expandedCategory === category.id" :disabled="!category.articles.length" @click="toggleCategory(category.id)">
             <span class="nav-category__icon"><CategoryIcon :name="category.icon" /></span><span>{{ category.title }}</span><ChevronRight v-if="category.articles.length" class="nav-chevron public-icon" />
           </button>
           <div v-if="category.articles.length && expandedCategory === category.id" class="nav-articles">

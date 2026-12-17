@@ -10,6 +10,7 @@
             <span class="eyebrow">Bem-vindo à</span>
             <h1 v-if="space">{{ space.name }}</h1>
             <h1 v-else>Central de <em>Ajuda</em></h1>
+            <p v-if="space?.description?.trim()">{{ space.description }}</p>
           </div>
           <form v-if="space" class="hero-search" @submit.prevent="submitSearch">
             <Search class="public-icon" />
@@ -21,7 +22,6 @@
       <section v-if="categories.length" class="home-categories" aria-labelledby="home-categories-title">
         <div class="home-section-title">
           <h2 id="home-categories-title">Explore por categoria</h2>
-          <p v-if="space?.description?.trim()">{{ space.description }}</p>
         </div>
         <div class="home-category-grid">
           <NuxtLink
