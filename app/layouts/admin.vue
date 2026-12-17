@@ -3,7 +3,7 @@
     <aside class="admin-rail">
       <NuxtLink class="admin-rail__brand" to="/admin/artigos" aria-label="LeCard Ajuda"><img :src="menuExpanded ? logoHorizontal : logoSquare" alt="LeCard"></NuxtLink>
       <nav class="admin-rail__nav" aria-label="Navegação principal">
-        <NuxtLink class="admin-rail__link" to="/admin/artigos" data-label="Base de Conhecimento"><BookOpen class="admin-icon" /><span>Base de Conhecimento</span></NuxtLink>
+        <NuxtLink class="admin-rail__link" to="/admin/artigos" data-label="Central de Ajuda"><BookOpen class="admin-icon" /><span>Central de Ajuda</span></NuxtLink>
         <NuxtLink v-if="user?.role === 'ADMIN'" class="admin-rail__link" to="/admin/usuarios" data-label="Usuários"><Users class="admin-icon" /><span>Usuários</span></NuxtLink>
         <NuxtLink v-else-if="user" class="admin-rail__link" :to="`/admin/usuarios/${user.id}`" data-label="Meu Perfil"><UserRound class="admin-icon" /><span>Meu Perfil</span></NuxtLink>
       </nav>

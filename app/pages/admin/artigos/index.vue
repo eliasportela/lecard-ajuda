@@ -1,13 +1,13 @@
 <template>
   <section class="admin-page admin-page--flush">
     <header class="admin-page__header">
-      <div><p class="admin-page__kicker">Conteúdo</p><h1>Base de Conhecimento</h1></div>
+      <AdminContentSpaceTitle v-model="spaceSlug" :spaces="meta?.spaces || []" />
       <div class="admin-page__actions">
-        <NuxtLink class="btn" to="/admin/artigos/novo"><Plus class="admin-icon" /> Criar Artigo</NuxtLink>
+        <NuxtLink class="btn" :to="spaceLink('/admin/artigos/novo')"><Plus class="admin-icon" /> Criar Artigo</NuxtLink>
         <NuxtLink class="btn btn--secondary" to="/" target="_blank" rel="noopener noreferrer">Ver Central <ExternalLink class="admin-icon" /></NuxtLink>
       </div>
     </header>
-    <div class="admin-tabs"><button class="admin-tab is-active" type="button">Artigos <span>{{ filteredArticles.length }}</span></button><NuxtLink class="admin-tab" to="/admin/secoes">Categorias</NuxtLink><NuxtLink class="admin-tab" to="/admin/espacos">Espaços</NuxtLink></div>
+    <div class="admin-tabs"><button class="admin-tab is-active" type="button">Artigos <span>{{ filteredArticles.length }}</span></button><NuxtLink class="admin-tab" :to="spaceLink('/admin/secoes')">Categorias</NuxtLink><NuxtLink class="admin-tab" :to="spaceLink('/admin/espacos')">Espaços</NuxtLink></div>
     <div v-if="selectedIds.length" class="bulk-actions">
       <strong>{{ selectedIds.length }} {{ selectedIds.length === 1 ? 'artigo selecionado' : 'artigos selecionados' }}</strong>
       <span class="bulk-actions__divider" aria-hidden="true"></span>
@@ -17,7 +17,7 @@
     <div v-else class="admin-toolbar">
       <label class="admin-search"><Search class="admin-icon" /><input v-model="query" type="search" placeholder="Buscar artigos"></label>
       <label class="admin-filter"><ListFilter class="admin-icon" /><select v-model="status"><option value="ALL">Todos os status</option><option value="PUBLISHED">Publicados</option><option value="DRAFT">Rascunhos</option><option value="ARCHIVED">Arquivados</option></select></label>
-      <label class="admin-filter"><Folder class="admin-icon" /><select v-model="categoryId"><option value="ALL">Todas as categorias</option><option v-for="category in meta?.sections" :key="category.id" :value="String(category.id)">{{ category.title }}</option></select></label>
+      <label class="admin-filter"><Folder class="admin-icon" /><select v-model="categoryId"><option value="ALL">Todas as categorias</option><option v-for="category in spaceCategories" :key="category.id" :value="String(category.id)">{{ category.title }}</option></select></label>
       <span class="admin-toolbar__count">{{ filteredArticles.length }} {{ filteredArticles.length === 1 ? 'artigo' : 'artigos' }}</span>
     </div>
     <div class="admin-table-wrap">
@@ -26,7 +26,7 @@
         <tbody>
           <tr v-for="article in filteredArticles" :key="article.id" class="clickable-row" tabindex="0" @click="openArticle(article.id)" @keydown.enter="openArticle(article.id)">
             <td class="check-cell"><input type="checkbox" :aria-label="`Selecionar ${article.title}`" :checked="selectedIds.includes(article.id)" @click.stop @change="toggleArticle(article.id)"></td>
-            <td><NuxtLink class="article-title" :to="`/admin/artigos/${article.id}`"><span class="article-title__icon article-title__icon--berry"><BookOpen class="admin-icon" /></span><span><strong>{{ article.title }}</strong><small>/{{ article.slug }}</small></span></NuxtLink></td>
+            <td><NuxtLink class="article-title" :to="spaceLink(`/admin/artigos/${article.id}`)"><span class="article-title__icon article-title__icon--berry"><BookOpen class="admin-icon" /></span><span><strong>{{ article.title }}</strong><small>/{{ article.slug }}</small></span></NuxtLink></td>
             <td><span class="category-pill">{{ article.category }}</span></td>
             <td><span class="article-author" :title="article.authorName"><span class="avatar">{{ initials(article.authorName) }}</span><span>{{ article.authorName }}</span></span></td>
             <td><span class="status-pill" :class="`status-pill--${article.status.toLowerCase()}`"><i />{{ statusLabel[article.status] }}</span></td>
@@ -65,6 +65,7 @@ definePageMeta({ layout: 'admin', middleware: 'admin' })
 type Article = { id: number; title: string; slug: string; status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'; updatedAt: string; sectionId: number; category: string; authorId: number; authorName: string }
 const { data, refresh } = await useFetch<Article[]>('/api/articles')
 const { data: meta } = await useFetch('/api/articles/meta')
+const { selectedSpace, spaceSlug, spaceLink } = useAdminContentSpace(() => meta.value?.spaces)
 const query = ref('')
 const status = ref('ALL')
 const categoryId = ref('ALL')
@@ -77,7 +78,16 @@ const bulkDeleting = ref(false)
 const deleteRequest = ref<{ type: 'single'; article: Article } | { type: 'bulk'; ids: number[] } | null>(null)
 const deleteError = ref('')
 const statusLabel = { DRAFT: 'Rascunho', PUBLISHED: 'Publicado', ARCHIVED: 'Arquivado' }
+const spaceCategories = computed(() => meta.value?.sections.filter(category => category.spaceId === selectedSpace.value?.id) ?? [])
+const spaceCategoryIds = computed(() => new Set(spaceCategories.value.map(category => category.id)))
+watch(spaceSlug, () => {
+  categoryId.value = 'ALL'
+  openMenuId.value = null
+  clearSelection()
+  closeDeleteDialog()
+}, { flush: 'sync' })
 const filteredArticles = computed(() => (data.value || []).filter(article => {
+  if (!spaceCategoryIds.value.has(article.sectionId)) return false
   const term = query.value.toLocaleLowerCase('pt-BR')
   const matchesQuery = article.title.toLocaleLowerCase('pt-BR').includes(term) || article.slug.toLocaleLowerCase('pt-BR').includes(term)
   return matchesQuery && (status.value === 'ALL' || article.status === status.value) && (categoryId.value === 'ALL' || article.sectionId === Number(categoryId.value))
@@ -96,7 +106,7 @@ const deleteDescription = computed(() => {
 })
 function formatDate(value: string) { return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) }
 function initials(name: string) { return name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() }
-function openArticle(id: number) { navigateTo(`/admin/artigos/${id}`) }
+function openArticle(id: number) { navigateTo(spaceLink(`/admin/artigos/${id}`)) }
 function toggleMenu(id: number) { openMenuId.value = openMenuId.value === id ? null : id }
 function toggleArticle(id: number) { selectedIds.value = selectedIds.value.includes(id) ? selectedIds.value.filter(selectedId => selectedId !== id) : [...selectedIds.value, id] }
 function toggleAll() {

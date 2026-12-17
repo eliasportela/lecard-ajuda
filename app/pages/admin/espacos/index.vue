@@ -1,10 +1,10 @@
 <template>
   <section class="admin-page admin-page--flush">
     <header class="admin-page__header">
-      <div><p class="admin-page__kicker">Conteúdo</p><h1>Base de Conhecimento</h1></div>
+      <AdminContentSpaceTitle title="Espaços" />
       <div class="admin-page__actions"><NuxtLink class="btn" to="/admin/espacos/novo"><Plus class="admin-icon" /> Novo Espaço</NuxtLink></div>
     </header>
-    <div class="admin-tabs"><NuxtLink class="admin-tab" to="/admin/artigos">Artigos</NuxtLink><NuxtLink class="admin-tab" to="/admin/secoes">Categorias</NuxtLink><button class="admin-tab is-active" type="button">Espaços <span>{{ filteredSpaces.length }}</span></button></div>
+    <div class="admin-tabs"><NuxtLink class="admin-tab" :to="{ path: '/admin/artigos', query: { espaco: $route.query.espaco } }">Artigos</NuxtLink><NuxtLink class="admin-tab" :to="{ path: '/admin/secoes', query: { espaco: $route.query.espaco } }">Categorias</NuxtLink><button class="admin-tab is-active" type="button">Espaços <span>{{ filteredSpaces.length }}</span></button></div>
     <div class="admin-toolbar"><label class="admin-search"><Search class="admin-icon" /><input v-model="query" type="search" placeholder="Buscar espaços"></label><span class="admin-toolbar__count">{{ filteredSpaces.length }} {{ filteredSpaces.length === 1 ? 'espaço' : 'espaços' }}</span></div>
     <div class="admin-table-wrap"><table class="admin-table admin-table--selectable">
       <thead><tr><th class="order-cell">Ordem</th><th>Espaço</th><th>Visibilidade</th><th>Categorias</th><th class="action-cell"></th></tr></thead>

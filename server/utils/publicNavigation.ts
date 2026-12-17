@@ -45,7 +45,7 @@ export async function getPublicNavigation(): Promise<PublicNavigationSpace[]> {
     .leftJoin(sections, eq(sections.spaceId, spaces.id))
     .leftJoin(articles, and(eq(articles.sectionId, sections.id), eq(articles.spaceId, spaces.id), eq(articles.status, 'PUBLISHED')))
     .where(eq(spaces.visibility, 'PUBLIC'))
-    .orderBy(asc(spaces.position), asc(spaces.id), asc(sections.position), asc(articles.position))
+    .orderBy(asc(spaces.position), asc(spaces.id), asc(sections.position), asc(sections.id), asc(articles.position), asc(articles.id))
 
   const navigation = new Map<number, PublicNavigationSpace>()
   const navigationSections = new Map<number, PublicNavigationSection>()
