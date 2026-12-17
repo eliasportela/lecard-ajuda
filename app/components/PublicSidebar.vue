@@ -4,11 +4,16 @@
       <span>Navegação</span>
       <button class="icon-btn" type="button" aria-label="Fechar menu" @click="$emit('close')"><X class="public-icon" /></button>
     </div>
-    <nav class="sidebar__navigation" aria-label="Artigos da base de conhecimento">
-      <NuxtLink class="nav-home" to="/" @click="$emit('close')"><House class="public-icon" /> Início</NuxtLink>
+    <nav class="sidebar__navigation" aria-label="Artigos do espaço">
+      <NuxtLink class="nav-home" :to="currentSpace ? `/${currentSpace}` : '/'" @click="$emit('close')">
+        <House class="public-icon" /> Início
+      </NuxtLink>
       <section class="nav-categories nav-categories--root">
         <div v-for="category in categories" :key="category.id" class="nav-category">
-          <button class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" type="button" :aria-expanded="expandedCategory === category.id" :disabled="!category.articles.length" @click="toggleCategory(category.id)">
+          <NuxtLink v-if="category.articles.length === 1" class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" :to="`/${category.spaceSlug}/${category.articles[0]?.slug}`" aria-current-value="location" @click="$emit('close')">
+            <span class="nav-category__icon"><CategoryIcon :name="category.icon" /></span><span>{{ category.title }}</span><ChevronRight class="nav-chevron public-icon" />
+          </NuxtLink>
+          <button v-else class="nav-category__trigger" :class="{ 'is-active': activeCategoryId === category.id }" type="button" :aria-expanded="expandedCategory === category.id" :disabled="!category.articles.length" @click="toggleCategory(category.id)">
             <span class="nav-category__icon"><CategoryIcon :name="category.icon" /></span><span>{{ category.title }}</span><ChevronRight v-if="category.articles.length" class="nav-chevron public-icon" />
           </button>
           <div v-if="category.articles.length && expandedCategory === category.id" class="nav-articles">
@@ -45,20 +50,18 @@ interface NavigationArticle { id: number; title: string; slug: string; summary?:
 interface NavigationCategory { id: number; title: string; slug: string; icon: string; articles: NavigationArticle[] }
 interface NavigationSpace { id: number; name: string; slug: string; sections: NavigationCategory[] }
 
-const props = defineProps<{ spaces: NavigationSpace[]; currentSpace?: string; currentArticle?: string; open?: boolean }>()
+const props = defineProps<{ spaces: NavigationSpace[]; currentSpace?: string; currentCategory?: string; currentArticle?: string; open?: boolean }>()
 defineEmits<{ close: [] }>()
 
 const categories = computed(() => props.spaces.flatMap(space => space.sections.map(category => ({ ...category, spaceSlug: space.slug }))))
-const activeCategoryId = computed(() => {
-  for (const space of props.spaces) {
-    for (const category of space.sections) {
-      if (space.slug === props.currentSpace && category.articles.some(article => article.slug === props.currentArticle)) return category.id
-    }
-  }
-})
+const activeCategoryId = computed(() => categories.value.find(category =>
+  category.spaceSlug === props.currentSpace && (props.currentCategory
+    ? category.slug === props.currentCategory
+    : category.articles.some(article => article.slug === props.currentArticle))
+)?.id)
 const expandedCategory = ref<number>()
 
-watch([() => props.spaces, activeCategoryId], () => {
+watch([activeCategoryId, () => props.currentArticle], () => {
   expandedCategory.value = activeCategoryId.value
 }, { immediate: true })
 

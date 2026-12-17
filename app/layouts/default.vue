@@ -1,14 +1,13 @@
 <template>
   <div class="shell">
     <header class="topbar">
-      <button class="mobile-menu" type="button" aria-label="Abrir menu" @click="openMenu"><Menu class="public-icon" /></button>
       <NuxtLink class="brand" to="/">
         <img src="~/assets/img/logo-lecard-horizontal.png" alt="LeCard">
         <span class="brand__slash">/</span><span>Central de Ajuda</span>
       </NuxtLink>
-      <label v-if="!isHome" class="global-search">
+      <label v-if="!isHome && activeSpace" class="global-search">
         <Search class="public-icon" />
-        <input ref="searchInput" type="search" placeholder="Pergunte ou busque uma resposta..." aria-label="Buscar na base de conhecimento" @keyup.enter="search">
+        <input ref="searchInput" type="search" placeholder="Pergunte ou busque uma resposta..." :aria-label="`Buscar em ${activeSpace.name}`" @keyup.enter="search">
         <kbd>⌘ K</kbd>
       </label>
       <div class="topbar-actions">
@@ -25,8 +24,20 @@
           </a>
         </div>
       </div>
+      <button class="mobile-menu" type="button" aria-label="Abrir menu" @click="openMenu"><Menu class="public-icon" /></button>
     </header>
-    <main :class="{ 'public-home-background': hasPublicGradient }"><slot /></main>
+    <nav v-if="spaces.length" class="space-nav" aria-label="Espaços da Central de Ajuda">
+      <NuxtLink
+        v-for="space in spaces"
+        :key="space.id"
+        :to="spaceLink(space)"
+        :class="{ 'is-active': space.slug === activeSpace?.slug }"
+        :aria-current="space.slug === activeSpace?.slug ? (isHome && route.params.space ? 'page' : 'location') : undefined"
+      >
+        {{ space.name }}
+      </NuxtLink>
+    </nav>
+    <main :class="{ 'public-home-background': isHome }"><slot /></main>
   </div>
 </template>
 
@@ -34,13 +45,30 @@
 import { Menu, Search } from '@lucide/vue'
 const route = useRoute()
 const searchInput = ref<HTMLInputElement>()
-const isHome = computed(() => route.path === '/')
-const hasPublicGradient = computed(() => route.path === '/')
+const { data } = await useFetch('/api/public/navigation')
+const spaces = computed(() => data.value?.navigation ?? [])
+const isHome = computed(() => route.name === 'index')
+const isArticleOrCategory = computed(() => Boolean(route.params.article || route.params.category))
+const activeSpace = computed(() => {
+  const slug = route.params.space || (route.path === '/busca' ? route.query.space : undefined)
+  return slug ? spaces.value.find(space => space.slug === slug) : spaces.value[0]
+})
+
+function spaceLink(space: { slug: string; sections: { slug: string }[] }) {
+  const firstCategory = space.sections[0]
+  return isArticleOrCategory.value && firstCategory
+    ? `/${space.slug}/categoria/${firstCategory.slug}`
+    : `/${space.slug}`
+}
 
 function search(event: KeyboardEvent) {
-  const query = (event.target as HTMLInputElement).value.trim()
-  if (query) navigateTo({ path: '/busca', query: { q: query } })
+  const q = (event.target as HTMLInputElement).value.trim()
+  if (q && activeSpace.value) navigateTo({ path: '/busca', query: { q, space: activeSpace.value.slug } })
 }
+
+watch(() => activeSpace.value?.slug, () => {
+  if (searchInput.value) searchInput.value.value = ''
+})
 
 function openMenu() {
   window.dispatchEvent(new CustomEvent('public-menu-open'))
@@ -56,3 +84,47 @@ function shortcut(event: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', shortcut))
 onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
 </script>
+
+<style scoped>
+.shell:has(> .space-nav) {
+  --space-nav-height: 46px;
+  grid-template-rows: var(--topbar-height) var(--space-nav-height) 1fr;
+}
+
+.shell:has(> .space-nav) > .topbar {
+  border-bottom: 0;
+}
+
+.space-nav {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding-inline: var(--public-gutter);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+
+.space-nav a {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: #4f4a51;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.space-nav a:hover,
+.space-nav a.is-active {
+  background: #f1f1f3;
+  color: #171717;
+}
+
+</style>

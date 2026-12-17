@@ -14,5 +14,6 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
 const route = useRoute()
-const { data } = await useFetch('/api/public/search', { query: { q: route.query.q } })
+const query = computed(() => ({ q: route.query.q, space: route.query.space }))
+const { data } = await useFetch('/api/public/search', { query })
 </script>

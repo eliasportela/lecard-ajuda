@@ -1,9 +1,9 @@
 <template>
-  <div class="docs-grid">
-    <PublicSidebar :spaces="navigationData?.navigation ?? []" :current-space="String(route.params.space)" :current-article="String(route.params.article)" :open="menuOpen" @close="menuOpen = false" />
+  <div class="docs-grid docs-grid--article">
+    <PublicSidebar :spaces="space ? [space] : []" :current-space="String(route.params.space)" :current-article="String(route.params.article)" :open="menuOpen" @close="menuOpen = false" />
     <article class="article">
       <div class="article-topline">
-        <nav class="breadcrumbs" aria-label="Navegação estrutural"><NuxtLink to="/">Início</NuxtLink><ChevronRight class="public-icon" /><span>{{ currentSection }}</span></nav>
+        <nav class="breadcrumbs" aria-label="Navegação estrutural"><NuxtLink :to="`/${route.params.space}`">Início</NuxtLink><ChevronRight class="public-icon" /><span>{{ currentSection }}</span></nav>
         <div ref="actionsElement" class="article-actions">
           <div class="article-actions__trigger">
             <button type="button" @click="copyArticle"><Copy /> {{ copied ? 'Copiado' : 'Copiar' }}</button>
@@ -60,8 +60,9 @@ const copied = ref(false)
 const articleUrl = computed(() => `/api/public/articles/${route.params.space}/${route.params.article}`)
 const { data: articleData, error } = await useFetch<ArticleResponse>(articleUrl)
 const { data: navigationData } = await useFetch('/api/public/navigation')
-if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, statusMessage: 'Artigo não encontrado' })
-const currentSection = computed(() => navigationData.value?.navigation.find(space => space.slug === route.params.space)?.sections.find(section => section.articles.some(item => item.slug === route.params.article))?.title ?? 'Artigo')
+if (error.value) throw createError({ statusCode: error.value.statusCode ?? 404, message: 'Artigo não encontrado' })
+const space = computed(() => navigationData.value?.navigation.find(item => item.slug === route.params.space))
+const currentSection = computed(() => space.value?.sections.find(section => section.articles.some(item => item.slug === route.params.article))?.title ?? 'Artigo')
 function openMenu() { menuOpen.value = true }
 
 function readableUrl(value: string) {

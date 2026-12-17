@@ -266,7 +266,7 @@ async function confirmDeleteMedia() {
     mediaDeleteTarget.value = null
   } catch (error) {
     const fetchError = error as { data?: { message?: string, statusMessage?: string }, message?: string }
-    mediaDeleteError.value = fetchError.data?.statusMessage || fetchError.data?.message || fetchError.message || 'Não foi possível excluir a imagem.'
+    mediaDeleteError.value = fetchError.data?.message || fetchError.data?.statusMessage || fetchError.message || 'Não foi possível excluir a imagem.'
   } finally { mediaDeletingId.value = undefined }
 }
 function formatBytes(bytes: number) { return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB` }
