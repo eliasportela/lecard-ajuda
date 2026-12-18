@@ -220,7 +220,11 @@ async function insertImage(event: Event) {
     return
   }
   mediaLoading.value = true
-  try { await markdownEditor.value.insertImage(file); mediaLoading.value = false; closeMediaModal() } catch { mediaError.value = 'Não foi possível enviar a imagem.' }
+  try { await markdownEditor.value.insertImage(file); mediaLoading.value = false; closeMediaModal() }
+  catch (error) {
+    const fetchError = error as { data?: { message?: string, statusMessage?: string }, message?: string }
+    mediaError.value = fetchError.data?.message || fetchError.data?.statusMessage || fetchError.message || 'Não foi possível enviar a imagem.'
+  }
   finally { mediaLoading.value = false }
   input.value = ''
 }

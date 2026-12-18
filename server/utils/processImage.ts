@@ -1,15 +1,17 @@
 import sharp from 'sharp'
 
 const MAX_DIMENSION = 1920
+const MAX_INPUT_PIXELS = 16_000_000
 const WEBP_QUALITY = 82
 
 export async function processUploadedImage(data: Buffer, mimeType: string, originalName: string) {
+  const image = sharp(data, { failOn: 'error', limitInputPixels: MAX_INPUT_PIXELS })
+  const metadata = await image.metadata()
+
   if (mimeType === 'image/gif') {
     return { data, mimeType, extension: 'gif', originalName }
   }
 
-  const image = sharp(data, { failOn: 'error' })
-  const metadata = await image.metadata()
   const resized = image
     .autoOrient()
     .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: 'inside', withoutEnlargement: true })

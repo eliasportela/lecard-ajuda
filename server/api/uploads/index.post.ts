@@ -44,7 +44,10 @@ export default defineEventHandler(async event => {
   let processedImage: Awaited<ReturnType<typeof processUploadedImage>>
   try {
     processedImage = await processUploadedImage(image.data, contentType, image.filename)
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Input image exceeds pixel limit') {
+      throw createError({ statusCode: 422, message: 'A imagem deve ter no máximo 16 megapixels.' })
+    }
     throw createError({ statusCode: 422, message: 'Não foi possível processar a imagem. Verifique se o arquivo é válido.' })
   }
   const prefix = config.spacesPrefix.replace(/^\/+|\/+$/g, '')
